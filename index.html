@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ariel Dornelles</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet" />
+
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: #fff;
+      color: #000;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: #fff; }
+    ::-webkit-scrollbar-thumb { background: #000; }
+
+    .serif { font-family: 'Playfair Display', Georgia, 'Times New Roman', serif; }
+
+    /* ── Custom cursor dot ──────────────────────────────────── */
+    .cursor-dot {
+      position: fixed;
+      top: 0; left: 0;
+      width: 9px; height: 9px;
+      background: #000;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.08s ease-out, opacity 0.2s ease;
+      will-change: transform;
+    }
+    @media (hover: none) { .cursor-dot { display: none; } }
+
+    /* ── Navbar links — thin hover underline ────────────────── */
+    .nav-link {
+      position: relative;
+      font-size: 0.84rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #fff;
+      text-decoration: none;
+    }
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      left: 0; bottom: -4px;
+      width: 0; height: 1px;
+      background: #fff;
+      transition: width 0.3s ease;
+    }
+    .nav-link:hover::after { width: 100%; }
+
+    /* ── Hero name — animated underline left→right ──────────── */
+    .hero-name {
+      position: relative;
+      display: inline;
+      cursor: pointer;
+    }
+    .hero-name::after {
+      content: '';
+      position: absolute;
+      left: 0; bottom: 0.08em;
+      width: 0; height: 4px;
+      background: #000;
+      transition: width 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+    }
+    .hero-name:hover::after { width: 100%; }
+
+    /* ── Text links ─────────────────────────────────────────── */
+    .link-text {
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #000;
+      text-decoration: underline;
+      text-underline-offset: 5px;
+      text-decoration-thickness: 1.5px;
+    }
+    .link-text:hover { opacity: 0.4; }
+
+    .link-lg {
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: #000;
+      text-decoration: underline;
+      text-underline-offset: 6px;
+      text-decoration-thickness: 2px;
+    }
+    .link-lg:hover { opacity: 0.4; }
+
+    .tag {
+      font-size: 0.86rem;
+      font-weight: 500;
+      border: 1px solid #000;
+      padding: 0.25rem 0.7rem;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    /* Availability status dot */
+    .pulse-dot {
+      width: 8px; height: 8px;
+      background: #7c3aed; flex-shrink: 0;
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    /* Desktop/mobile toggles */
+    .nav-desktop { display: flex; }
+    .nav-mobile-btn { display: none; }
+
+    /* Hero stacks vertically below 900px (image on top, text below) */
+    @media (max-width: 900px) {
+      #home {
+        display: flex !important; flex-direction: column;
+        min-height: 0 !important; overflow: visible !important;
+      }
+      .hero-img {
+        position: static !important; width: 100% !important;
+        height: 55vh !important; order: -1;
+      }
+      .hero-img img { object-position: center bottom !important; }
+      .hero-left {
+        position: static !important; width: 100% !important; max-width: 100% !important;
+        background: #fff !important;
+        padding: 2.75rem 1.5rem 4rem !important;
+        justify-content: flex-start !important;
+      }
+      .hero-left h1 { font-size: clamp(3.25rem, 13vw, 6rem) !important; }
+    }
+
+    @media (max-width: 768px) {
+      .nav-desktop { display: none !important; }
+      .nav-mobile-btn { display: block !important; }
+      .two-col { grid-template-columns: 1fr !important; gap: 3.5rem !important; }
+      .skills-grid { grid-template-columns: 1fr !important; }
+      .skills-grid > div { border-left: none !important; }
+      .exp-row { grid-template-columns: 1fr !important; gap: 0.5rem !important; }
+      .exp-arrow { display: none !important; }
+      .cursor-dot { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    /* ── Custom cursor ───────────────────────────────────────── */
+    function Cursor() {
+      const dot = useRef(null);
+
+      useEffect(() => {
+        const el = dot.current;
+        let raf;
+        const move = (e) => {
+          cancelAnimationFrame(raf);
+          raf = requestAnimationFrame(() => {
+            el.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`;
+          });
+        };
+        const leave = () => { el.style.opacity = '0'; };
+        const enter = () => { el.style.opacity = '1'; };
+        window.addEventListener('mousemove', move);
+        document.addEventListener('mouseleave', leave);
+        document.addEventListener('mouseenter', enter);
+        return () => {
+          cancelAnimationFrame(raf);
+          window.removeEventListener('mousemove', move);
+          document.removeEventListener('mouseleave', leave);
+          document.removeEventListener('mouseenter', enter);
+        };
+      }, []);
+
+      return <div ref={dot} className="cursor-dot" />;
+    }
+
+    /* ── Navbar ──────────────────────────────────────────────── */
+    function Navbar() {
+      const [open, setOpen] = useState(false);
+      const links = ['Home', 'About', 'Skills', 'Experience', 'Contact'];
+
+      return (
+        <nav style={{
+          position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100,
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: '1.5rem 2.5rem',
+          background: '#000',
+          borderBottom: '1px solid #000',
+        }}>
+          <a href="#home" style={{
+            fontSize: '0.95rem', fontWeight: 700,
+            letterSpacing: '0.22em', textTransform: 'uppercase',
+            color: '#fff', textDecoration: 'none',
+          }}>
+            AD
+          </a>
+
+          <ul className="nav-desktop" style={{ gap: '2.75rem', listStyle: 'none' }}>
+            {links.map(l => (
+              <li key={l}><a href={`#${l.toLowerCase()}`} className="nav-link">{l}</a></li>
+            ))}
+          </ul>
+
+          <button
+            className="nav-mobile-btn"
+            onClick={() => setOpen(o => !o)}
+            aria-label="Toggle menu"
+            style={{
+              background: 'none', border: 'none', cursor: 'pointer',
+              fontSize: '0.84rem', fontWeight: 700, color: '#fff',
+              letterSpacing: '0.16em', textTransform: 'uppercase',
+              fontFamily: 'inherit', padding: '0.25rem',
+            }}
+          >
+            {open ? 'CLOSE' : 'MENU'}
+          </button>
+
+          {open && (
+            <div style={{
+              position: 'absolute', top: '100%', left: 0, right: 0,
+              background: '#000', borderBottom: '1px solid #000',
+              padding: '1.75rem 2.5rem',
+              display: 'flex', flexDirection: 'column', gap: '1.5rem',
+            }}>
+              {links.map(l => (
+                <a key={l} href={`#${l.toLowerCase()}`} className="nav-link"
+                  onClick={() => setOpen(false)} style={{ fontSize: '1.05rem' }}>
+                  {l}
+                </a>
+              ))}
+            </div>
+          )}
+        </nav>
+      );
+    }
+
+    /* ── Hero ────────────────────────────────────────────────── */
+    function Hero() {
+      return (
+        <section id="home" style={{
+          position: 'relative', minHeight: '100vh',
+          background: '#fff', overflow: 'hidden',
+        }}>
+          {/* Image — right 55%, full height, anchored bottom-right */}
+          <div className="hero-img" style={{
+            position: 'absolute', right: 0, top: 0, bottom: 0, width: '55%',
+            pointerEvents: 'none', zIndex: 1,
+          }}>
+            <img
+              src="hero.png"
+              alt="Ariel Dornelles"
+              draggable="false"
+              style={{
+                height: '100%', width: '100%',
+                objectFit: 'contain', objectPosition: 'right bottom',
+                userSelect: 'none',
+              }}
+            />
+          </div>
+
+          {/* Left content — max 45%, white→transparent fade on right edge */}
+          <div className="hero-left" style={{
+            position: 'absolute', left: 0, top: 0, bottom: 0,
+            width: '45%', maxWidth: '45%', zIndex: 2,
+            display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
+            padding: '0 3rem 5.5rem 2.5rem',
+            background: 'linear-gradient(to right, #fff 0%, #fff 60%, rgba(255,255,255,0.85) 82%, rgba(255,255,255,0) 100%)',
+          }}>
+            <span style={{
+              fontSize: '0.78rem', fontWeight: 700,
+              letterSpacing: '0.18em', color: '#7c3aed',
+              marginBottom: '2rem', display: 'block',
+            }}>
+              01
+            </span>
+
+            <h1 className="serif" style={{
+              fontSize: 'clamp(3rem, 8vw, 8.5rem)',
+              fontWeight: 900, lineHeight: 0.96,
+              letterSpacing: '-0.035em', color: '#000',
+              marginBottom: '2.25rem',
+            }}>
+              <span className="hero-name">Ariel</span><br />
+              <span className="hero-name">Dornelles</span>
+            </h1>
+
+            <div style={{ height: '1px', background: '#000', marginBottom: '1.5rem' }} />
+
+            <p style={{
+              fontSize: '1.05rem', fontWeight: 600,
+              letterSpacing: '0.18em', textTransform: 'uppercase',
+              color: '#000', marginBottom: '1.5rem', lineHeight: 2.1,
+            }}>
+              Analista de TI · Data &amp; BI<br />Automação · AI Workflows
+            </p>
+
+            <p style={{
+              fontSize: '1.1rem', lineHeight: 1.7,
+              color: '#444', maxWidth: '30rem', marginBottom: '2.5rem',
+            }}>
+              Construindo soluções inteligentes na interseção entre dados,
+              automação e código.
+            </p>
+
+            {/* Availability status */}
+            <div style={{
+              display: 'inline-flex', alignItems: 'center', gap: '0.6rem',
+              marginBottom: '2.25rem',
+            }}>
+              <span className="pulse-dot" />
+              <span style={{
+                fontSize: '0.72rem', fontWeight: 600,
+                letterSpacing: '0.14em', textTransform: 'uppercase', color: '#000',
+              }}>
+                Disponível para novos projetos
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', gap: '3rem' }}>
+              <a href="#contact" className="link-lg">vamos conversar ↗</a>
+              <a href="#experience" className="link-lg">ver experiência ↓</a>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    /* ── Section heading ─────────────────────────────────────── */
+    function SectionHead({ num, children }) {
+      return (
+        <div style={{ marginBottom: '5rem' }}>
+          <span style={{
+            display: 'block', fontSize: '0.78rem', fontWeight: 700,
+            letterSpacing: '0.18em', color: '#7c3aed', marginBottom: '0.75rem',
+          }}>
+            {num}
+          </span>
+          <h2 className="serif" style={{
+            fontSize: 'clamp(3.5rem, 6.5vw, 6.5rem)',
+            fontWeight: 700, lineHeight: 1.02, letterSpacing: '-0.03em',
+          }}>
+            {children}
+          </h2>
+        </div>
+      );
+    }
+
+    /* ── Watermark line-number (background) ──────────────────── */
+    function Watermark({ num }) {
+      return (
+        <span aria-hidden="true" className="serif" style={{
+          position: 'absolute', top: '4rem', right: '0.5rem',
+          fontSize: 'clamp(16rem, 32vw, 34rem)',
+          fontWeight: 900, lineHeight: 1,
+          color: '#000', opacity: 0.04,
+          zIndex: -1, pointerEvents: 'none', userSelect: 'none',
+        }}>
+          {num}
+        </span>
+      );
+    }
+
+    /* ── About ───────────────────────────────────────────────── */
+    const AREAS = [
+      'Data & BI', 'Process Automation', 'AI Workflows',
+      'System Integration', 'QA Testing', 'Web Development',
+    ];
+
+    function About() {
+      return (
+        <section id="about" style={{ padding: '10rem 2.5rem', maxWidth: '80rem', margin: '0 auto' }}>
+          <SectionHead num="02">Sobre</SectionHead>
+
+          <div className="two-col" style={{
+            display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '7rem',
+          }}>
+            <div>
+              <p style={{ fontSize: '1.4rem', lineHeight: 1.8, color: '#000', marginBottom: '1.75rem', fontWeight: 400 }}>
+                Profissional de TI em início de carreira, focado em resolver
+                problemas de negócio com dados, automação, testes e fluxos de
+                trabalho potencializados por IA.
+              </p>
+              <p style={{ fontSize: '1.2rem', lineHeight: 1.8, color: '#555', marginBottom: '3.5rem' }}>
+                Atualmente na{' '}
+                <strong style={{ color: '#000', fontWeight: 600 }}>Kepler Weber</strong>
+                {' '}enquanto curso{' '}
+                <strong style={{ color: '#000', fontWeight: 600 }}>Tecnologia em Sistemas para Internet</strong>
+                {' '}no IFFar.
+              </p>
+              <div style={{ height: '1px', background: '#000', marginBottom: '1.5rem' }} />
+              <p style={{
+                fontSize: '0.78rem', letterSpacing: '0.16em',
+                textTransform: 'uppercase', color: '#aaa',
+              }}>
+                Panambi, RS — Brasil
+              </p>
+            </div>
+
+            <div>
+              {AREAS.map((area, i) => (
+                <div key={area}>
+                  <div style={{ height: '1px', background: i === 0 ? '#000' : '#e5e5e5' }} />
+                  <div style={{
+                    display: 'flex', alignItems: 'center', gap: '1.25rem',
+                    padding: '1.35rem 0',
+                  }}>
+                    <span style={{ fontSize: '1.25rem', color: '#7c3aed', lineHeight: 1 }}>→</span>
+                    <span style={{ fontSize: '1.25rem', fontWeight: 500 }}>{area}</span>
+                  </div>
+                </div>
+              ))}
+              <div style={{ height: '1px', background: '#000' }} />
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    /* ── Skills ──────────────────────────────────────────────── */
+    const SKILLS = [
+      { cat: 'Dados & BI',              items: ['Power BI', 'Excel', 'Geckoboard', 'Salesforce Reports'] },
+      { cat: 'Automação & IA',          items: ['Power Automate', 'Copilot Studio', 'AI Workflows'] },
+      { cat: 'Desenvolvimento',         items: ['JavaScript', 'React', 'PHP', 'Python', 'HTML', 'CSS', 'PostgreSQL', 'APIs'] },
+      { cat: 'Ferramentas & Plataformas', items: ['SAP S/4HANA', 'Salesforce CRM', 'Git', 'Office 365'] },
+    ];
+
+    function Skills() {
+      return (
+        <section id="skills" style={{ position: 'relative', overflow: 'hidden', padding: '0 2.5rem 10rem', maxWidth: '80rem', margin: '0 auto' }}>
+          <Watermark num="03" />
+          <SectionHead num="03">
+            Habilidades &amp;<br />Tecnologias
+          </SectionHead>
+
+          <div className="skills-grid" style={{
+            display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)',
+            borderTop: '1px solid #000',
+          }}>
+            {SKILLS.map(({ cat, items }, i) => (
+              <div key={cat} style={{
+                padding: '2.5rem 2.25rem',
+                borderBottom: '1px solid #000',
+                borderLeft: i % 2 === 1 ? '1px solid #000' : 'none',
+              }}>
+                <p style={{
+                  fontSize: '0.74rem', fontWeight: 700,
+                  letterSpacing: '0.18em', textTransform: 'uppercase',
+                  color: '#aaa', marginBottom: '1.5rem',
+                }}>
+                  {cat}
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  {items.map(item => (
+                    <span key={item} className="tag">{item}</span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      );
+    }
+
+    /* ── Experience ──────────────────────────────────────────── */
+    const JOBS = [
+      {
+        period: 'Out 2025 – Atual',
+        role: 'Assistente de Suporte de TI',
+        company: 'Kepler Weber · Híbrido',
+        current: true,
+        desc: 'Fluxos de automação, manutenção de dashboards, integrações entre sistemas e workflows de produtividade com IA para aumentar a eficiência do time.',
+      },
+      {
+        period: 'Ago 2024 – Out 2025',
+        role: 'Assistente Administrativo',
+        company: 'Kepler Weber · Híbrido',
+        current: false,
+        desc: 'Key User de SAP e Salesforce, dashboards em Power BI, migração do Pipefy para o Salesforce e atendimento internacional em PT / EN / ES.',
+      },
+      {
+        period: 'Jun 2023 – Jul 2024',
+        role: 'Jovem Aprendiz',
+        company: 'Kepler Weber · Presencial',
+        current: false,
+        desc: 'Operações no SAP, documentação operacional, acompanhamento de KPIs e apoio aos processos entre diferentes departamentos.',
+      },
+    ];
+
+    function Experience() {
+      return (
+        <section id="experience" style={{ position: 'relative', overflow: 'hidden', padding: '0 2.5rem 10rem', maxWidth: '80rem', margin: '0 auto' }}>
+          <Watermark num="04" />
+          <SectionHead num="04">
+            Experiência
+          </SectionHead>
+
+          <div style={{ height: '1px', background: '#000' }} />
+          {JOBS.map((job, i) => (
+            <div key={i}>
+              <div className="exp-row" style={{
+                display: 'grid',
+                gridTemplateColumns: '15rem 1fr 2rem',
+                gap: '3rem',
+                padding: '3rem 0',
+                alignItems: 'start',
+              }}>
+                <div>
+                  <p style={{
+                    fontSize: '0.86rem', fontWeight: 500,
+                    letterSpacing: '0.05em', color: '#888',
+                    marginBottom: job.current ? '0.7rem' : 0,
+                  }}>
+                    {job.period}
+                  </p>
+                  {job.current && (
+                    <span style={{
+                      display: 'inline-block',
+                      fontSize: '0.66rem', fontWeight: 700,
+                      letterSpacing: '0.18em', textTransform: 'uppercase',
+                      color: '#7c3aed', border: '1px solid #7c3aed',
+                      padding: '0.15rem 0.55rem',
+                    }}>
+                      Atual
+                    </span>
+                  )}
+                </div>
+
+                <div>
+                  <p style={{ fontSize: '1.25rem', fontWeight: 600, color: '#000', marginBottom: '0.3rem' }}>
+                    {job.role}
+                  </p>
+                  <p style={{
+                    fontSize: '0.86rem', color: '#999',
+                    letterSpacing: '0.03em', marginBottom: '1.15rem',
+                  }}>
+                    {job.company}
+                  </p>
+                  <p style={{ fontSize: '1.05rem', lineHeight: 1.7, color: '#555' }}>
+                    {job.desc}
+                  </p>
+                </div>
+
+                <span className="exp-arrow" style={{
+                  fontSize: '0.9rem', color: '#ccc',
+                  paddingTop: '0.35rem', textAlign: 'right',
+                }}>
+                  ↗
+                </span>
+              </div>
+              <div style={{ height: '1px', background: '#000' }} />
+            </div>
+          ))}
+        </section>
+      );
+    }
+
+    /* ── Contact ─────────────────────────────────────────────── */
+    const AVAIL = ['Projetos freelance', 'Vagas CLT / Full-time', 'Consultoria', 'Colaborações'];
+
+    function Contact() {
+      return (
+        <section id="contact" style={{ position: 'relative', overflow: 'hidden', padding: '0 2.5rem 9rem', maxWidth: '80rem', margin: '0 auto' }}>
+          <Watermark num="05" />
+          <SectionHead num="05">
+            Vamos trabalhar<br />juntos
+            <span style={{ color: '#7c3aed' }}>.</span>
+          </SectionHead>
+
+          <div className="two-col" style={{
+            display: 'grid', gridTemplateColumns: '1fr 1fr',
+            gap: '7rem', alignItems: 'start',
+          }}>
+            <div>
+              <p style={{ fontSize: '1.3rem', lineHeight: 1.8, color: '#555', marginBottom: '3rem' }}>
+                Estou aberto a novas oportunidades, colaborações e conversas para projetos e negócios.
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+                <a href="mailto:arieldrnelles@gmail.com" className="link-text">
+                  arieldrnelles@gmail.com ↗
+                </a>
+                <a href="https://linkedin.com/in/arieldornelles"
+                  target="_blank" rel="noopener noreferrer" className="link-text">
+                  linkedin.com/in/arieldornelles ↗
+                </a>
+              </div>
+            </div>
+
+            <div>
+              <p style={{
+                fontSize: '0.74rem', fontWeight: 700,
+                letterSpacing: '0.18em', textTransform: 'uppercase',
+                color: '#aaa', marginBottom: '1.25rem',
+              }}>
+                Disponível para
+              </p>
+              {AVAIL.map(item => (
+                <div key={item}>
+                  <div style={{ height: '1px', background: '#e5e5e5' }} />
+                  <p style={{ fontSize: '1.1rem', padding: '1.1rem 0', color: '#000' }}>{item}</p>
+                </div>
+              ))}
+              <div style={{ height: '1px', background: '#000' }} />
+            </div>
+          </div>
+
+          <div style={{ height: '1px', background: '#000', marginTop: '7rem', marginBottom: '1.75rem' }} />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{
+              fontSize: '0.74rem', fontWeight: 700,
+              letterSpacing: '0.16em', textTransform: 'uppercase', color: '#aaa',
+            }}>
+              Ariel Dornelles
+            </span>
+            <span style={{ fontSize: '0.74rem', color: '#bbb', letterSpacing: '0.06em' }}>
+              © 2025 · Panambi, RS, Brasil
+            </span>
+          </div>
+        </section>
+      );
+    }
+
+    /* ── App ─────────────────────────────────────────────────── */
+    function App() {
+      return (
+        <>
+          <Cursor />
+          <Navbar />
+          <Hero />
+          <About />
+          <Skills />
+          <Experience />
+          <Contact />
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
